@@ -45,8 +45,8 @@ interface TimetableItem { period: number; time: string; subject: string; taskTyp
 interface CalendarEvent { id: string; date: string; title: string; type: "event" | "goal" | "assignment"; }
 interface AppData { plans: LearningPlan[]; tasks: Task[]; assignments: Assignment[]; timetable: Record<string, TimetableItem[]>; events: CalendarEvent[]; reflections: Record<string, boolean>; totalFocusTime: number; }
 
-const SUBJECT_OPTIONS = ["現国", "言文", "数Ⅰ", "数A", "英コミ", "論表", "化基", "生基", "物基", "地総", "歴総", "芸術", "保健", "学活", "計画", "その他"];
-const SUBJECT_COLORS: Record<string, string> = { "現国": "#ef4444", "言文": "#f97316", "数Ⅰ": "#3b82f6", "数A": "#0ea5e9", "英コミ": "#10b981", "論表": "#14b8a6", "化基": "#8b5cf6", "生基": "#22c55e", "物基": "#6366f1", "地総": "#d946ef", "歴総": "#ec4899", "芸術": "#f43f5e", "保健": "#eab308", "学活": "#64748b", "計画": "#f59e0b", "その他": "#94a3b8" };
+const SUBJECT_OPTIONS = ["現国", "言文", "数Ⅰ", "数A", "英コミ", "論表", "化基", "生基", "物基", "地総", "歴総", "芸術", "保健", "学活", "計画", "体育", "数Ⅱ", "剣道", "探求","その他"];
+const SUBJECT_COLORS: Record<string, string> = { "現国": "#ef4444", "言文": "#f97316", "数Ⅰ": "#3b82f6", "数A": "#0ea5e9", "英コミ": "#10b981", "論表": "#14b8a6", "化基": "#8b5cf6", "生基": "#22c55e", "物基": "#6366f1", "地総": "#d946ef", "歴総": "#ec4899", "芸術": "#f43f5e", "保健": "#eab308", "学活": "#64748b", "計画": "#f59e0b", "体育": "#f59e0b", "数Ⅱ": "#3b82f6", "剣道": "#8b5cf6", "探求": "#10b981", "その他": "#94a3b8" };
 const TASK_TYPE_OPTIONS = ["予習", "授業", "復習", "実技"];
 const WEEKDAYS_ONLY: Weekday[] = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 
