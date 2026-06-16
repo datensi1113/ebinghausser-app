@@ -35,7 +35,7 @@ try {
 // -------------------------------------------------------------
 // TYPES & CONSTANTS
 // -------------------------------------------------------------
-type TabType = "home" | "plans" | "assignments" | "timetable" | "calendar" | "focus" | "social" | "settings";
+type TabType = "home" | "plans" | "assignments" | "timetable" | "calendar" | "focus" | "social" | "settings"| "profile";
 type Weekday = "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday";
 
 interface LearningPlan { id: string; name: string; imageBase64?: string; totalVolume: number; unit: string; startDate: string; endDate: string; dailyQuota: number; progress: number; }
@@ -59,6 +59,10 @@ interface AppData {
   reflections: Record<string, boolean>; 
   totalFocusTime: number; 
   rooms: Room[]; 
+  userProfile?: {          // ← ここから追加
+    nickname: string;
+    avatarBase64: string;
+  };
 }
 
 const SUBJECT_OPTIONS = ["現国", "言文", "数Ⅰ", "数A", "英コミ", "論表", "化基", "生基", "物基", "地総", "歴総", "芸術", "保健", "学活", "計画", "その他"];
@@ -98,7 +102,11 @@ const sanitizeData = (data: any): AppData => {
     totalFocusTime: Number(data.totalFocusTime || 0),
     rooms: Array.isArray(data.rooms) ? data.rooms.map((r: any) => ({
       ...r, sharedAssignments: Array.isArray(r.sharedAssignments) ? r.sharedAssignments : []
-    })) : []
+    })) : [],
+   userProfile: data.userProfile ? {
+          nickname: String(data.userProfile.nickname || "ユーザー"),
+          avatarBase64: String(data.userProfile.avatarBase64 || "")
+        } : { nickname: "ユーザー", avatarBase64: "" }
   };
 };
 
@@ -155,7 +163,7 @@ export default function App() {
   const [reflectionText, setReflectionText] = useState<{ [period: number]: string }>({});
   const [calendarEventForm, setCalendarEventForm] = useState({ date: getTodayString(), title: "" });
   const [activeDay, setActiveDay] = useState<Weekday>("Monday");
-
+  const [profileForm, setProfileForm] = useState({ nickname: "", avatarBase64: "" });
   // ソーシャル（チャット）用State
   const [socialState, setSocialState] = useState<{
     activeRoom: Room | null;
@@ -475,7 +483,7 @@ export default function App() {
     } catch (err: any) { setAuthError("メールかパスワードが違います。"); }
   };
   const handleLogout = async () => { if (auth) await signOut(auth); };
-
+ 
   // --- Data Mutations ---
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -519,6 +527,18 @@ export default function App() {
     const newTask: Task = { id: "t_" + Date.now(), subject: String(taskForm.subject), title: String(taskForm.title), volume: taskForm.volume, unit: String(taskForm.unit), duration: taskForm.duration, isReview: false, completed: false, targetDate: String(taskForm.targetDate), planId: taskForm.planId || undefined };
     saveData({ ...appData, tasks: [...(appData.tasks || []), newTask] });
     setIsTaskModalOpen(false); setTaskForm({ ...taskForm, title: "", volume: 1 });
+  };
+  const handleSaveProfile = (e: React.FormEvent) => {
+      e.preventDefault();
+      saveData({
+          ...appData,
+          userProfile: {
+              nickname: profileForm.nickname,
+              avatarBase64: profileForm.avatarBase64
+          }
+      });
+      alert("プロフィールを保存しました！");
+      handleTabChange("home"); // 保存したらホームに戻る
   };
 
   const toggleTask = (t: Task, forceComplete?: boolean) => {
@@ -1013,6 +1033,18 @@ export default function App() {
             <button onClick={() => handleTabChange("settings")} className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl transition-all ${activeTab === "settings" ? "bg-neutral-900 text-white shadow-md font-semibold" : "text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"}`}>
                <Icons.Settings />設定
             </button>
+            <button 
+          onClick={() => {
+            setProfileForm({
+              nickname: appData.userProfile?.nickname || "ユーザー",
+              avatarBase64: appData.userProfile?.avatarBase64 || ""
+            });
+            handleTabChange("profile");
+          }} 
+          className={`flex flex-col md:flex-row items-center gap-1 md:gap-3 px-3 py-1.5 md:py-2.5 rounded-xl w-full text-xs md:text-sm font-medium transition-colors ${activeTab === "profile" ? "bg-blue-600 text-white" : "text-neutral-500 hover:bg-neutral-100"}`}
+        >
+          <Icons.User /> <span>プロフィール</span>
+        </button>
           </nav>
         </div>
         <div className="p-6">
@@ -1318,7 +1350,73 @@ export default function App() {
             </div>
           </div>
         )}
+{/* -------------------------------------------------------------
+            TAB: PROFILE (ニックネーム・アイコン設定画面)
+           ------------------------------------------------------------- */}
+        {activeTab === "profile" && (
+          <div className="max-w-xl mx-auto space-y-6">
+            <div>
+              <h3 className="text-xl font-bold text-slate-800">プロフィール設定</h3>
+              <p className="text-xs text-slate-500">アイコンやニックネームはソーシャル機能で他のユーザーに表示されます。</p>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-6 shadow-sm">
+              <form onSubmit={handleSaveProfile} className="space-y-6">
+                <div className="flex flex-col items-center gap-4">
+                  <div className="relative group">
+                    {/* アイコン画像表示部分（切り抜き対応） */}
+                    <div className="w-32 h-32 rounded-full overflow-hidden bg-slate-100 border-4 border-slate-200 flex items-center justify-center shadow-inner">
+                      {profileForm.avatarBase64 ? (
+                        <img src={profileForm.avatarBase64} alt="Avatar Preview" className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="text-slate-400">
+                          <Icons.User />
+                        </div>
+                      )}
+                    </div>
+                    {/* 画像アップロードボタン（ホバーで表示） */}
+                    <label className="absolute inset-0 flex flex-col items-center justify-center bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity rounded-full cursor-pointer text-white">
+                      <Icons.Plan />
+                      <span className="text-xs font-bold mt-1">画像を選択</span>
+                      <input 
+                        type="file" 
+                        accept="image/*" 
+                        className="hidden" 
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            const reader = new FileReader();
+                            reader.onload = (ev) => {
+                              setProfileForm({ ...profileForm, avatarBase64: ev.target?.result as string });
+                            };
+                            reader.readAsDataURL(file);
+                          }
+                        }} 
+                      />
+                    </label>
+                  </div>
+                  <p className="text-[10px] text-slate-400">画像をタップするとフォルダから写真を選択できます。</p>
+                </div>
 
+                {/* ニックネーム入力部分 */}
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">ニックネーム</label>
+                  <input 
+                    type="text" 
+                    placeholder="表示名を入力" 
+                    value={profileForm.nickname} 
+                    onChange={(e) => setProfileForm({ ...profileForm, nickname: e.target.value })} 
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm text-slate-800 focus:outline-none focus:border-blue-500 focus:bg-white transition-all" 
+                    required 
+                  />
+                </div>
+
+                <button type="submit" className="w-full py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl shadow-md hover:shadow-lg transition-all text-sm">
+                  プロフィールを保存
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
         {/* TAB 3: PLANS */}
         {activeTab === "plans" && (
           <div className="p-6 md:p-10">
