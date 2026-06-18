@@ -5,6 +5,7 @@ import { initializeApp, getApps, getApp } from "firebase/app";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, User } from "firebase/auth";
 import { getFirestore, doc, setDoc, onSnapshot } from "firebase/firestore";
 
+
 // -------------------------------------------------------------
 // 🔑 FIREBASE CONFIG
 // -------------------------------------------------------------
@@ -45,7 +46,7 @@ interface TimetableItem { period: number; time: string; subject: string; taskTyp
 interface CalendarEvent { id: string; date: string; title: string; type: "event" | "goal" | "assignment"; }
 
 // --- ソーシャル機能（チャット・部屋）用 ---
-interface ChatMessage { id: string; senderId: string; senderName: string; text: string; time: string; }
+interface ChatMessage { id: string; senderId: string; senderName: string; text: string; time: string; image?: string;}
 interface JoinRequest { id: string; userId: string; userName: string; }
 interface SharedAssignment { id: string; title: string; subject: string; dueDate: string; }
 interface Room { id: string; name: string; password?: string; adminId: string; members: string[]; pendingRequests: JoinRequest[]; messages: ChatMessage[]; sharedAssignments: SharedAssignment[]; }
@@ -153,7 +154,7 @@ export default function App() {
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [isAssignmentModalOpen, setIsAssignmentModalOpen] = useState(false);
   const [isReflectionModalOpen, setIsReflectionModalOpen] = useState(false);
-
+  const [isCalendarEventModalOpen, setIsCalendarEventModalOpen] = useState(false);
   // Forms
   const [authForm, setAuthForm] = useState({ email: "", password: "", isRegister: false });
   const [authError, setAuthError] = useState("");
@@ -181,7 +182,7 @@ export default function App() {
   const [isSharedAssignmentModalOpen, setIsSharedAssignmentModalOpen] = useState(false);
   const [sharedAssignmentForm, setSharedAssignmentForm] = useState({ title: "", subject: "現国", dueDate: getTodayString() });
   const chatScrollRef = useRef<HTMLDivElement>(null);
-
+const [chatImagePreview, setChatImagePreview] = useState<string | null>(null);
   // Focus Mode Timer State
   const [focusTargetTask, setFocusTargetTask] = useState<Task | null>(null);
   const [focusMode, setFocusMode] = useState<"pomodoro" | "stopwatch">("pomodoro");
@@ -732,19 +733,26 @@ export default function App() {
 
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!socialState.messageInput.trim() || !socialState.activeRoom) return;
+
+    // 738行目：set を取って「chatImagePreview」だけにしました
+    if ((!socialState.messageInput.trim() && !chatImagePreview) || !socialState.activeRoom) return;
+
     const newMsg: ChatMessage = {
       id: "m" + Date.now(),
       senderId: currentUserId,
       senderName: currentUserName,
       text: socialState.messageInput,
+      // 745行目：ここも「set」を取って「chatImagePreview」にしました
+      image: chatImagePreview || undefined,
       time: new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" })
     };
-    
+
     const updatedRoom = { ...socialState.activeRoom, messages: [...socialState.activeRoom.messages, newMsg] };
     const updatedRooms = (appData.rooms || []).map(r => r.id === updatedRoom.id ? updatedRoom : r);
     saveData({ ...appData, rooms: updatedRooms });
     setSocialState(prev => ({ ...prev, activeRoom: updatedRoom, messageInput: "" }));
+
+    setChatImagePreview(null);
   };
 
   // --- 管理者による共有課題の作成 ---
@@ -1957,4 +1965,8 @@ export default function App() {
     </div>
     </>
   );
+}
+
+function setChatImagePreview(arg0: null) {
+  throw new Error("Function not implemented.");
 }
